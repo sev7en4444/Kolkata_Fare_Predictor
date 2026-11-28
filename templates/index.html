@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kolkata Fare Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@600;700&family=Playfair+Display:wght@700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --taxi: #f7b500;          /* Kolkata yellow taxi */
+      --taxi-deep: #e09a00;
+      --bridge: #1f4e8c;        /* Howrah Bridge blue */
+      --bridge-deep: #153962;
+      --terracotta: #c8442d;    /* Durga Puja / terracotta */
+      --cream: #fff8e6;
+      --ink: #1d2433;
+      --muted: #6b7385;
+      --line: #ead9ac;
+      --focus: rgba(31, 78, 140, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem clamp(6rem, 24vh, 12rem);
+      background:
+        radial-gradient(circle at 80% 12%, rgba(255, 244, 200, 0.95) 0 70px, rgba(255, 244, 200, 0) 71px),
+        linear-gradient(180deg, #ffd66b 0%, #ffb457 38%, #f08a5d 68%, #c8442d 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* ---------- skyline + road ---------- */
+    .skyline {
+      position: fixed;
+      left: 0; right: 0; bottom: 18px;
+      width: 100%;
+      height: clamp(110px, 26vh, 230px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .road {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 18px;
+      background:
+        repeating-linear-gradient(90deg, var(--taxi) 0 26px, transparent 26px 56px) center/100% 3px no-repeat,
+        #2b2118;
+      z-index: 0;
+    }
+    .taxi {
+      position: fixed;
+      bottom: 6px;
+      left: -120px;
+      width: 96px;
+      z-index: 1;
+      pointer-events: none;
+      animation: drive 24s linear infinite;
+    }
+    @keyframes drive { to { transform: translateX(calc(100vw + 240px)); } }
+
+    /* ---------- card ---------- */
+    .card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 480px;
+      background: var(--cream);
+      border-radius: 22px;
+      box-shadow: 0 24px 50px -12px rgba(80, 30, 10, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+      overflow: hidden;
+    }
+
+    /* alpona-style border band */
+    .band {
+      height: 14px;
+      background:
+        radial-gradient(circle at 10px 7px, var(--cream) 0 3px, transparent 3.5px) 0 0/20px 14px,
+        linear-gradient(90deg, var(--bridge) 0 33%, var(--taxi) 33% 66%, var(--terracotta) 66% 100%);
+    }
+
+    .inner { padding: 1.75rem 1.9rem 2rem; }
+
+    .header { text-align: center; margin-bottom: 1.4rem; }
+    .bangla {
+      font-family: 'Noto Sans Bengali', sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--terracotta);
+      letter-spacing: 0.02em;
+    }
+    .header h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 800;
+      font-size: 1.95rem;
+      line-height: 1.15;
+      color: var(--bridge-deep);
+      margin-top: 0.15rem;
+    }
+    .header p {
+      margin-top: 0.4rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* ---------- popular trips ---------- */
+    .chips-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.2rem; }
+    .chip {
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 0.4rem 0.75rem;
+      color: var(--bridge-deep);
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { background: var(--taxi); border-color: var(--taxi-deep); transform: translateY(-1px); }
+    .chip:focus-visible { outline: 3px solid var(--focus); }
+
+    /* ---------- form ---------- */
+    form { display: flex; flex-direction: column; gap: 1rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--bridge-deep);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      font-size: 0.93rem;
+      font-family: inherit;
+      color: var(--ink);
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 11px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--bridge);
+      box-shadow: 0 0 0 4px var(--focus);
+    }
+    select { cursor: pointer; }
+
+    button.submit {
+      margin-top: 0.4rem;
+      padding: 0.95rem;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      background: linear-gradient(180deg, #ffc82a, var(--taxi));
+      border: none;
+      border-bottom: 4px solid var(--taxi-deep);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    button.submit:hover { filter: brightness(1.05); }
+    button.submit:active { transform: translateY(2px); border-bottom-width: 2px; }
+    button.submit:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+    /* ---------- ticket result ---------- */
+    .ticket {
+      position: relative;
+      margin-top: 1.5rem;
+      padding: 1.2rem 1rem 1.1rem;
+      text-align: center;
+      background: #fff;
+      border: 2px dashed var(--terracotta);
+      border-radius: 14px;
+      animation: pop 0.45s cubic-bezier(.2,.9,.3,1.2);
+    }
+    .ticket .tag {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--terracotta);
+    }
+    .ticket .amount {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 800;
+      font-size: 2.6rem;
+      color: var(--bridge-deep);
+      line-height: 1.15;
+      margin: 0.1rem 0;
+    }
+    .ticket .note { font-size: 0.72rem; color: var(--muted); }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+    .foot {
+      margin-top: 1.1rem;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 440px) {
+      .inner { padding: 1.4rem 1.2rem 1.6rem; }
+      .row { grid-template-columns: 1fr; }
+      .header h1 { font-size: 1.65rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .taxi, .ticket { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Kolkata skyline: Howrah Bridge (left), Victoria Memorial (right) -->
+  <svg class="skyline" viewBox="0 0 1200 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <!-- far river -->
+    <rect x="0" y="200" width="1200" height="30" fill="#7b2d1f" opacity="0.55"/>
+
+    <!-- Howrah Bridge -->
+    <g fill="none" stroke="#5a1f15" stroke-linejoin="round">
+      <!-- deck -->
+      <rect x="40" y="168" width="560" height="9" fill="#5a1f15" stroke="none"/>
+      <!-- towers -->
+      <g stroke-width="5">
+        <path d="M150 168 L162 70 L174 168"/>
+        <path d="M466 168 L478 70 L490 168"/>
+      </g>
+      <!-- top chords (cantilever arcs) -->
+      <g stroke-width="5">
+        <path d="M40 168 Q100 120 162 70"/>
+        <path d="M162 70 Q320 150 478 70"/>
+        <path d="M478 70 Q540 120 600 168"/>
+      </g>
+      <!-- lattice -->
+      <g stroke-width="1.6" opacity="0.9">
+        <path d="M60 168 L60 144 M80 168 L80 132 M100 168 L100 120 M120 168 L120 104 M140 168 L140 86"/>
+        <path d="M190 168 L190 112 M215 168 L215 124 M240 168 L240 133 M265 168 L265 139 M290 168 L290 143 M315 168 L315 144 M340 168 L340 143 M365 168 L365 139 M390 168 L390 133 M415 168 L415 124 M440 168 L440 112"/>
+        <path d="M498 86 L498 168 M518 104 L518 168 M538 118 L538 168 M558 132 L558 168 M578 146 L578 168"/>
+        <path d="M60 144 L80 168 M80 132 L100 168 M100 120 L120 168 M120 104 L140 168 M190 112 L215 168 M215 124 L240 168 M240 133 L265 168 M340 143 L365 168 M365 139 L390 168 M390 133 L415 168 M415 124 L440 168 M498 86 L518 168 M518 104 L538 168 M538 118 L558 168"/>
+      </g>
+    </g>
+
+    <!-- Victoria Memorial -->
+    <g fill="#5a1f15">
+      <!-- base block -->
+      <rect x="760" y="150" width="340" height="50"/>
+      <rect x="745" y="190" width="370" height="10"/>
+      <!-- side wings -->
+      <rect x="775" y="136" width="70" height="18"/>
+      <rect x="1015" y="136" width="70" height="18"/>
+      <!-- central drum + dome -->
+      <rect x="880" y="112" width="100" height="40"/>
+      <path d="M886 112 Q930 38 974 112 Z"/>
+      <rect x="926" y="22" width="8" height="22"/>
+      <circle cx="930" cy="18" r="6"/>
+      <!-- corner domes -->
+      <path d="M778 136 Q810 100 842 136 Z"/>
+      <path d="M1018 136 Q1050 100 1082 136 Z"/>
+      <path d="M850 150 Q870 124 890 150 Z"/>
+      <path d="M970 150 Q990 124 1010 150 Z"/>
+    </g>
+    <!-- arches -->
+    <g fill="#f08a5d" opacity="0.9">
+      <path d="M790 200 v-30 a10 10 0 0 1 20 0 v30z"/>
+      <path d="M830 200 v-30 a10 10 0 0 1 20 0 v30z"/>
+      <path d="M870 200 v-30 a10 10 0 0 1 20 0 v30z"/>
+      <path d="M920 200 v-40 a10 10 0 0 1 20 0 v40z"/>
+      <path d="M970 200 v-30 a10 10 0 0 1 20 0 v30z"/>
+      <path d="M1010 200 v-30 a10 10 0 0 1 20 0 v30z"/>
+      <path d="M1050 200 v-30 a10 10 0 0 1 20 0 v30z"/>
+    </g>
+
+    <!-- small trees -->
+    <g fill="#5a1f15" opacity="0.8">
+      <circle cx="700" cy="188" r="16"/><rect x="698" y="188" width="4" height="14"/>
+      <circle cx="1150" cy="186" r="18"/><rect x="1148" y="186" width="4" height="16"/>
+    </g>
+  </svg>
+  <div class="road"></div>
+
+  <!-- yellow taxi -->
+  <svg class="taxi" viewBox="0 0 96 44" aria-hidden="true">
+    <path d="M6 30 L10 20 Q12 16 18 16 L28 16 L34 8 Q36 6 40 6 L60 6 Q64 6 66 9 L72 16 L84 18 Q90 19 90 26 L90 32 L6 32 Z" fill="#f7b500"/>
+    <path d="M36 9 L44 9 L44 16 L31 16 Z M48 9 L60 9 L65 16 L48 16 Z" fill="#cfe8f5"/>
+    <rect x="36" y="2" width="22" height="5" rx="1.5" fill="#1d2433"/>
+    <rect x="6" y="28" width="84" height="4" fill="#1d2433" opacity="0.85"/>
+    <circle cx="26" cy="34" r="8" fill="#1d2433"/><circle cx="26" cy="34" r="3.2" fill="#ccc"/>
+    <circle cx="70" cy="34" r="8" fill="#1d2433"/><circle cx="70" cy="34" r="3.2" fill="#ccc"/>
+  </svg>
+
+  <main class="card">
+    <div class="band"></div>
+    <div class="inner">
+
+      <div class="header">
+        <div class="bangla">আমার কলকাতা</div>
+        <h1>Kolkata Fare Predictor</h1>
+        <p>Estimate your ride across the City of Joy</p>
+      </div>
+
+      <div class="chips-label">Popular trips (approx. distance)</div>
+      <div class="chips">
+        <button type="button" class="chip" data-m="2000">Park Street → Victoria Memorial</button>
+        <button type="button" class="chip" data-m="1500">Esplanade → Eden Gardens</button>
+        <button type="button" class="chip" data-m="3500">Howrah Bridge → Esplanade</button>
+        <button type="button" class="chip" data-m="6500">Howrah Station → Victoria Memorial</button>
+      </div>
+
+      {% set f = request.form %}
+      <form action="/predict" method="post">
+        <div class="form-group">
+          <label for="distance_m">Distance (meters)</label>
+          <input type="number" id="distance_m" name="distance_m" min="100" placeholder="e.g. 2500"
+                 value="{{ f.get('distance_m', '') }}" required>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="vehicle">Vehicle</label>
+            <select id="vehicle" name="vehicle">
+              {% for v, l in [('auto','Auto'), ('erickshaw','E-Rickshaw'), ('cycle','Cycle Rickshaw')] %}
+              <option value="{{ v }}" {{ 'selected' if f.get('vehicle') == v }}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mode">Mode</label>
+            <select id="mode" name="mode">
+              {% for v, l in [('shared','Shared'), ('reserved','Reserved')] %}
+              <option value="{{ v }}" {{ 'selected' if f.get('mode') == v }}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="time_of_day">Time of Day</label>
+            <select id="time_of_day" name="time_of_day">
+              {% for v, l in [('morning','Morning'), ('afternoon','Afternoon'), ('evening','Evening'), ('night','Night')] %}
+              <option value="{{ v }}" {{ 'selected' if f.get('time_of_day') == v }}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="is_tourist">Tourist?</label>
+            <select id="is_tourist" name="is_tourist">
+              {% for v, l in [('no','No'), ('yes','Yes')] %}
+              <option value="{{ v }}" {{ 'selected' if f.get('is_tourist') == v }}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="people">People</label>
+            <input type="number" id="people" name="people" min="1" max="4" value="{{ f.get('people', '1') }}">
+          </div>
+
+          <div class="form-group">
+            <label for="bags">Bags</label>
+            <input type="number" id="bags" name="bags" min="0" max="3" value="{{ f.get('bags', '0') }}">
+          </div>
+        </div>
+
+        <button type="submit" class="submit">Predict Fare</button>
+      </form>
+
+      {% if fare is defined %}
+        <div class="ticket" id="ticket">
+          <span class="tag">Estimated Fare</span>
+          <div class="amount">₹<span id="fare" data-fare="{{ fare }}">{{ fare }}</span></div>
+          <div class="note">An estimate only. Real fares may differ.</div>
+        </div>
+      {% endif %}
+
+      <div class="foot">Joy to the ride &middot; Made with ♥ in Kolkata</div>
+    </div>
+  </main>
+
+  <script>
+    // Quick-fill distance from the popular trip chips
+    document.querySelectorAll('.chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var input = document.getElementById('distance_m');
+        input.value = chip.dataset.m;
+        input.focus();
+      });
+    });
+
+    // Count-up animation for the fare, then scroll the ticket into view
+    (function () {
+      var el = document.getElementById('fare');
+      if (!el) return;
+      var target = parseInt(el.dataset.fare, 10);
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('ticket').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+      if (reduce || isNaN(target)) return;
+      var start = performance.now(), dur = 700;
+      function tick(now) {
+        var t = Math.min((now - start) / dur, 1);
+        el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
